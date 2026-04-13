@@ -37,3 +37,7 @@ notepad.md
 oauth-success.html
 *.bun-build
 .omx/
+
+# Test entry
+src/debug-plugin-entry.ts
+src/debug-cli-entry.ts

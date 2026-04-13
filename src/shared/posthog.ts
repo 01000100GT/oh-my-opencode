@@ -147,10 +147,15 @@ export function getPostHogDistinctId(): string {
     .digest("hex")
 }
 
+// [系统架构师]: 契约优先（Design by Contract）。通过工厂方法 `createCliPostHog` 提供针对 CLI 运行时的遥测客户端实例，屏蔽了底层的 PostHogClient 构造细节。
 export function createCliPostHog(): PostHogClient {
+  // [AI开发专家]: 策略模式（Strategy）。调用通用的 `createPostHogClient` 并硬编码 `source` 为 `"cli"`，区分了 CLI 和 Plugin 环境的数据来源。
   return createPostHogClient("cli", {
+    // [全栈开发工程师]: 开启异常自动捕获。能够主动拦截未处理的异常，便于研发团队快速定位 Mac 等终端环境下的崩溃原因。
     enableExceptionAutocapture: true,
+    // [产品经理]: 设置 `flushAt: 1` 确保事件产生后立刻刷入发送队列，不进行本地积压，这对于生命周期较短的 CLI 命令至关重要。
     flushAt: 1,
+    // [全栈开发工程师]: 设置 `flushInterval: 0` 禁用定时发送机制，改为完全依赖 `flushAt: 1` 的事件驱动发送，符合单一职责原则（SRP）。
     flushInterval: 0,
   })
 }

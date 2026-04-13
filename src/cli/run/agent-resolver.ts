@@ -1,7 +1,7 @@
 import pc from "picocolors"
 import type { RunOptions } from "./types"
 import type { OhMyOpenCodeConfig } from "../../config"
-import { getAgentConfigKey, getAgentDisplayName } from "../../shared/agent-display-names"
+import { getAgentConfigKey, getAgentDisplayName, getAgentRuntimeName } from "../../shared/agent-display-names"
 
 const CORE_AGENT_ORDER = ["sisyphus", "hephaestus", "prometheus", "atlas"] as const
 const DEFAULT_AGENT = "sisyphus"
@@ -23,9 +23,13 @@ const normalizeAgentName = (agent?: string): ResolvedAgent | undefined => {
   const displayName = getAgentDisplayName(configKey)
   const isKnownAgent = displayName !== configKey
 
+  // Use getAgentRuntimeName so the name includes sort-order prefixes (zero-width
+  // spaces like \u200B) that agent-key-remapper injects when registering agents
+  // in OpenCode's config hook. OpenCode performs an exact string match on the
+  // agent name passed to promptAsync, so the two forms MUST be identical.
   return {
     configKey,
-    resolvedName: isKnownAgent ? displayName : trimmed,
+    resolvedName: isKnownAgent ? getAgentRuntimeName(configKey) : trimmed,
   }
 }
 
@@ -61,12 +65,12 @@ export const resolveRunAgent = (
     envAgent ??
     configAgent ?? {
       configKey: DEFAULT_AGENT,
-      resolvedName: getAgentDisplayName(DEFAULT_AGENT),
+      resolvedName: getAgentRuntimeName(DEFAULT_AGENT),
     }
 
   if (isAgentDisabled(resolved.configKey, pluginConfig)) {
     const fallback = pickFallbackAgent(pluginConfig)
-    const fallbackName = getAgentDisplayName(fallback)
+    const fallbackName = getAgentRuntimeName(fallback)
     const fallbackDisabled = isAgentDisabled(fallback, pluginConfig)
     if (fallbackDisabled) {
       console.log(
